@@ -3,20 +3,18 @@ FROM php:8.3-apache
 # install dependencies
 WORKDIR /var/www/html
 
-RUN a2enmod rewrite
-RUN a2enmod actions
+RUN a2enmod rewrite actions
 
-# install dependencies
-RUN apt-get update && apt-get install -y \
-    libzip-dev
 # configure PHP
 #COPY php.ini /usr/local/etc/php/php.ini
 
-RUN docker-php-ext-install pdo_mysql mysqli zip
+# The app only needs the MySQL drivers at runtime (no system packages needed).
+RUN docker-php-ext-install pdo_mysql mysqli
 
-COPY ./ ./
-
-RUN chown -R www-data:www-data /var/www/html
+# --chown sets ownership in the same layer, instead of a separate `chown -R`
+# layer that stores every file a second time. www-data must own the files
+# because profile picture uploads write into the app directory.
+COPY --chown=www-data:www-data ./ ./
 
 # set open ports
 #EXPOSE 9000
@@ -29,4 +27,4 @@ RUN chown -R www-data:www-data /var/www/html
 CMD ["bash", "-c", "apache2-foreground" ]
 
 # dev
-#CMD ["bash", "-c", "composer install && apache2-foreground" ] 
+#CMD ["bash", "-c", "composer install && apache2-foreground" ]
